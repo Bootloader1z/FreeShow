@@ -2,6 +2,11 @@
 
 Changes in this fork compared with upstream `ChurchApps/FreeShow`. Versions are explained in `FORK_VERSIONING.md`.
 
+## 1.6.8-beta.8.fork.2
+
+- Installers workflow: macOS Apple Silicon and Intel build separately, Linux x64 and arm64 added, and each app is checked for the right processor.
+- The release needs Windows x64, macOS Apple Silicon and Linux x64. macOS Intel and Linux arm64 are added when they built.
+
 ## 1.6.8-beta.8.fork.1
 
 Based on upstream `164c0938` (1.6.8-beta.8).
