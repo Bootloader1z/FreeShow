@@ -1,7 +1,7 @@
 name: Installers (unsigned)
 
-# Manual build of installers for testing: Windows 10/11 (x64) and macOS (Apple Silicon + Intel). Nothing is published or signed,
-# so no secrets are needed. Download the files from the run's "Artifacts" section.
+# Builds the installers for Windows 10/11 (x64) and macOS (Apple Silicon + Intel). Nothing is signed, so no secrets are needed.
+# Without a tag the files are only in the run's "Artifacts" section. A "v*" tag publishes them as a GitHub release.
 on:
   workflow_dispatch:
   # also runs when this workflow or the Windows build script changes on the feature branch, because "Run workflow"
@@ -12,6 +12,9 @@ on:
     paths:
       - ".github/workflows/installers.yml"
       - "scripts/windows/**"
+    # a version tag (e.g. v1.6.8-beta.7.fork.1) also publishes a GitHub release: the app's update check reads these releases
+    tags:
+      - "v*"
 
 jobs:
   windows:
@@ -76,3 +79,28 @@ jobs:
             dist/*.zip
             dist/latest-mac.yml
           if-no-files-found: error
+
+  release:
+    name: Publish GitHub release
+    # only for version tags, and only when both installers were built
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download installers
+        uses: actions/download-artifact@v4
+        with:
+          path: installers
+          merge-multiple: true
+
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # versions with a "-" (beta, fork) are published as pre-releases
+          flags=""
+          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --title "${GITHUB_REF_NAME#v}" --generate-notes $flags

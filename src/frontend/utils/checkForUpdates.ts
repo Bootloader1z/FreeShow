@@ -1,29 +1,17 @@
 import { get } from "svelte/store"
 import { activePopup, alertUpdates, isDev, popupData, special } from "./../stores"
-
-interface UpdateData {
-    latestVersion: string
-    changelog: string
-    hasUpdate: boolean
-}
+import { RELEASES_API } from "./appRepo"
+import { pickLatestRelease, type UpdateData } from "./versionCompare"
 
 export async function getUpdateData(currentVersion: string, includeBeta: boolean): Promise<UpdateData> {
-    const response = await fetch("https://api.github.com/repos/ChurchApps/freeshow/releases")
+    const response = await fetch(RELEASES_API)
+    if (!response.ok) throw new Error(`Could not read the releases (HTTP ${response.status})`)
+
+    // an error answer (e.g. rate limit) is an object, not a list
     const data = await response.json()
+    if (!Array.isArray(data)) throw new Error(data?.message || "Unexpected answer from the releases API")
 
-    const latestAll = data.filter((a: any) => a.draft === false)[0]
-    const latestRelease = data.filter((a: any) => a.draft === false && a.prerelease === false)[0]
-
-    const latestVersionAll = latestAll?.tag_name?.slice(1) || ""
-    const latestVersionStable = latestRelease?.tag_name?.slice(1) || latestVersionAll
-    const latestVersion = includeBeta ? latestVersionAll : latestVersionStable
-    const changelog = includeBeta ? latestAll?.body || "" : latestRelease?.body || latestAll?.body || ""
-
-    return {
-        latestVersion,
-        changelog,
-        hasUpdate: !!latestVersion && currentVersion !== latestVersion
-    }
+    return pickLatestRelease(data, includeBeta, currentVersion)
 }
 
 export function checkForUpdates(currentVersion: string) {

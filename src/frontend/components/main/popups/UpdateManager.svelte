@@ -2,6 +2,7 @@
     import { onMount } from "svelte"
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
+    import { RELEASES_URL } from "../../../utils/appRepo"
     import { alertUpdates, special, version } from "../../../stores"
     import { getUpdateData } from "../../../utils/checkForUpdates"
     import Loader from "../Loader.svelte"
@@ -54,8 +55,7 @@
     function downloadLatest() {
         if (!hasUpdate || !latestVersion) return
 
-        const isBeta = latestVersion.includes("-beta")
-        sendMain(Main.URL, isBeta ? "https://github.com/ChurchApps/FreeShow/releases" : "https://freeshow.app/?download")
+        sendMain(Main.URL, RELEASES_URL)
     }
 
     onMount(checkUpdates)

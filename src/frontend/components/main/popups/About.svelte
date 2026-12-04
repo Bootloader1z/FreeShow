@@ -1,5 +1,6 @@
 <script lang="ts">
     import { activePopup, version } from "../../../stores"
+    import { ISSUES_URL } from "../../../utils/appRepo"
     import T from "../../helpers/T.svelte"
     import Link from "../../inputs/Link.svelte"
     import MaterialButton from "../../inputs/MaterialButton.svelte"
@@ -50,7 +51,7 @@
         </div>
         <div>
             • <T id="about.report" />
-            <Link url="https://github.com/ChurchApps/FreeShow/issues">GitHub Issues</Link>
+            <Link url={ISSUES_URL}>GitHub Issues</Link>
         </div>
         <div>
             • <T id="about.translate" />
