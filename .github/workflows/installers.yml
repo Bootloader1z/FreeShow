@@ -4,6 +4,14 @@ name: Installers (unsigned)
 # so no secrets are needed. Download the files from the run's "Artifacts" section.
 on:
   workflow_dispatch:
+  # also runs when this workflow or the Windows build script changes on the feature branch, because "Run workflow"
+  # only works for workflows on the default branch
+  push:
+    branches:
+      - audit/fork-modernization
+    paths:
+      - ".github/workflows/installers.yml"
+      - "scripts/windows/**"
 
 jobs:
   windows:
