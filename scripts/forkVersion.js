@@ -1,4 +1,5 @@
-// Fork version helper. Fork versions are "<upstream version>.fork.<n>", e.g. 1.6.8-beta.7.fork.1 (see FORK_VERSIONING.md).
+// Fork version helper. Fork versions are "<upstream version>.fork.<n>" (1.6.8-beta.8.fork.1), or "<upstream version>-fork.<n>" when the
+// upstream version is stable (1.7.0-fork.1). See FORK_VERSIONING.md.
 //
 //   node scripts/forkVersion.js                      -> next fork build of the current upstream version (fork.1 -> fork.2)
 //   node scripts/forkVersion.js --upstream 1.6.8-beta.8   -> after merging upstream: 1.6.8-beta.8.fork.1
@@ -10,19 +11,23 @@ const { execFileSync } = require("child_process")
 const { readFileSync } = require("fs")
 const { join } = require("path")
 
-const FORK_SUFFIX = /^(.+)\.fork\.(\d+)$/
+// A pre-release upstream version (1.6.8-beta.8) takes ".fork.<n>" as more pre-release parts. A stable one (1.7.0) has no pre-release
+// part yet, so it takes "-fork.<n>" (1.7.0.fork.1 would not be a valid semver version).
+const FORK_SUFFIX = /^(.+?)[.-]fork\.(\d+)$/
 const UPSTREAM_VERSION = /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/
+
+const withFork = (upstream, n) => `${upstream}${upstream.includes("-") ? "." : "-"}fork.${n}`
 
 function nextForkVersion(current) {
     const match = FORK_SUFFIX.exec(current)
-    if (match) return `${match[1]}.fork.${Number(match[2]) + 1}`
+    if (match) return withFork(match[1], Number(match[2]) + 1)
     if (!UPSTREAM_VERSION.test(current)) throw new Error(`"${current}" is not a version like 1.6.8 or 1.6.8-beta.7`)
-    return `${current}.fork.1`
+    return withFork(current, 1)
 }
 
 function upstreamForkVersion(upstream) {
     if (FORK_SUFFIX.test(upstream) || !UPSTREAM_VERSION.test(upstream)) throw new Error(`"${upstream}" is not an upstream version like 1.6.8 or 1.6.8-beta.8`)
-    return `${upstream}.fork.1`
+    return withFork(upstream, 1)
 }
 
 function getArg(name) {

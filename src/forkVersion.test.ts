@@ -21,7 +21,13 @@ describe("fork version script", () => {
 
     it("starts at fork.1 from a plain upstream version", () => {
         expect(run("--from", "1.6.8-beta.7")).toBe("1.6.8-beta.7.fork.1")
-        expect(run("--from", "1.7.0")).toBe("1.7.0.fork.1")
+        expect(run("--from", "1.7.0")).toBe("1.7.0-fork.1")
+    })
+
+    it("uses a dash after a stable upstream version, so the result is valid semver", () => {
+        expect(run("--from", "1.7.0-fork.1")).toBe("1.7.0-fork.2")
+        expect(run("--from", "1.7.0-fork.9", "--upstream", "1.7.1")).toBe("1.7.1-fork.1")
+        expect(run("--upstream", "1.7.0")).toBe("1.7.0-fork.1")
     })
 
     it("restarts at fork.1 on a new upstream version", () => {
