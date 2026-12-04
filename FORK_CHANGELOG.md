@@ -2,9 +2,9 @@
 
 Changes in this fork compared with upstream `ChurchApps/FreeShow`. Versions are explained in `FORK_VERSIONING.md`.
 
-## 1.6.8-beta.7.fork.1
+## 1.6.8-beta.8.fork.1
 
-Based on upstream `831a4669` (1.6.8-beta.7).
+Based on upstream `164c0938` (1.6.8-beta.8).
 
 ### Lyric web search
 - Rewritten as a coordinator with one provider per source, a 15 s timeout per source, a 10 min pause for a source that answers 403/429, and a 10 min result cache.
