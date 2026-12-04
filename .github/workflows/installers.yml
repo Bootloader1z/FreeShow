@@ -46,8 +46,9 @@ jobs:
           if-no-files-found: error
 
   macos:
-    # One job per architecture, each on its own runner pool and built natively, so the native modules (opus, libltc, ...) are the
-    # right architecture and a shortage of arm64 runners does not also block the Intel build.
+    # One job per architecture. Both run on the Intel runner pool: GitHub's Apple Silicon runners are often not assigned for
+    # 15+ minutes (the job is then cancelled), while Intel runners start within a minute. electron-builder cross-builds the arm64 app
+    # (the native modules ship an arm64 file, and scripts/checkMacArch.sh fails the job if any file is for the wrong processor).
     name: macOS ${{ matrix.arch }}
     runs-on: ${{ matrix.runner }}
 
@@ -56,7 +57,7 @@ jobs:
       matrix:
         include:
           - arch: arm64
-            runner: macos-15
+            runner: macos-15-intel
             expect: arm64
           - arch: x64
             runner: macos-15-intel
