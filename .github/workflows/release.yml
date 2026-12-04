@@ -1,4 +1,7 @@
 name: Release
+
+# Upstream release (signing and notarization secrets, publishes to ChurchApps/FreeShow). The jobs are skipped on forks:
+# a fork releases through "Installers (unsigned)" by pushing a v* tag.
 on:
   push:
     branches:
@@ -8,6 +11,7 @@ on:
 jobs:
   publish_windows:
     name: "Publish Windows"
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: windows-2022
 
     steps:
@@ -32,6 +36,7 @@ jobs:
 
   publish_linux:
     name: "Publish Linux x64"
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: ubuntu-latest
 
     steps:
@@ -61,6 +66,7 @@ jobs:
   # https://github.com/ChurchApps/FreeShow/issues/562
   publish_linux_arm:
     name: "Publish Linux arm64"
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: ubuntu-24.04-arm
 
     steps:
@@ -100,6 +106,7 @@ jobs:
 
   publish_mac:
     name: "Publish MacOS"
+    if: github.repository == 'ChurchApps/FreeShow'
     runs-on: macos-latest
 
     steps:

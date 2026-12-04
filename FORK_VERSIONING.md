@@ -5,10 +5,17 @@ This fork (`Bootloader1z/FreeShow`, from `ChurchApps/FreeShow`) numbers its buil
     <upstream version>.fork.<n>        e.g. 1.6.8-beta.7.fork.1
 
 - `<upstream version>` is the ChurchApps release the fork is based on.
+- When the upstream version is stable (no `-beta`), a dash is used instead: `1.7.0-fork.1`. `1.7.0.fork.1` is not valid semver.
 - `<n>` counts the fork's own releases on top of it, and restarts at 1 when the fork is rebased onto a new upstream version.
 
 The order is correct for the app's update check and for `electron-updater` (both use semver rules):
 `1.6.8-beta.7` < `1.6.8-beta.7.fork.1` < `1.6.8-beta.7.fork.10` < `1.6.8-beta.8`.
+
+## What runs on GitHub
+
+- "Installers (unsigned)" (`installers.yml`): builds Windows x64 and macOS arm64 + x64. A `v*` tag publishes the files as a GitHub release (pre-release when the version has a `-`).
+- "Release", "Publish to WinGet" (upstream's, with signing secrets): skipped on the fork by a `github.repository` check, so merging into `main` does not start a failing publish. The check is a single `if:` line per job, so upstream merges stay simple.
+- If a build job is cancelled (GitHub sometimes has no free macOS runner), use "Re-run failed jobs" on the run. The release job starts after both builds pass.
 
 ## Releasing a fork build
 
