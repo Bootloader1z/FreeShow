@@ -25,6 +25,12 @@ describe("merge macOS update files", () => {
         expect(merged.releaseDate).toBe("'2026-12-05T02:00:00.000Z'")
     })
 
+    it("works with only one architecture (the Intel build is optional)", () => {
+        const merged = merge([parse(part("arm64", "2026-12-05T01:00:00.000Z"), "a")])
+        expect(merged.files.map((f: { url: string }) => f.url)).toEqual(["FreeShow-1.6.8-beta.8.fork.1-arm64.zip", "FreeShow-1.6.8-beta.8.fork.1-arm64.dmg"])
+        expect(merged.path).toBe("FreeShow-1.6.8-beta.8.fork.1-arm64.zip")
+    })
+
     it("writes a file that reads back the same", () => {
         const merged = merge([parse(part("arm64", "2026-12-05T01:00:00.000Z"), "a"), parse(part("x64", "2026-12-05T01:00:00.000Z"), "b")])
         expect(parse(stringify(merged), "merged")).toEqual(merged)

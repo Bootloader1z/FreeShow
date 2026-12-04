@@ -163,8 +163,9 @@ jobs:
 
   release:
     name: Publish GitHub release
-    # Only for version tags, and only when every installer (Windows, macOS arm64 + x64, Linux x64 + arm64) was built and checked.
-    # If a runner was not available and a job was cancelled, use "Re-run failed jobs": this job then runs again.
+    # Only for version tags. Required builds: Windows x64, macOS Apple Silicon, Linux x64. macOS Intel and Linux arm64 are added to the
+    # release when they were built, but a missing one does not stop it. Re-run the failed job afterwards: this job then runs again and
+    # adds the new files to the same release.
     if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') }}
     needs: [windows, macos, linux]
     runs-on: ubuntu-latest
@@ -175,31 +176,39 @@ jobs:
       - name: Check out Git repository
         uses: actions/checkout@v5
 
-      - name: Stop if a build is missing
-        run: |
-          echo "windows=${{ needs.windows.result }} macos=${{ needs.macos.result }} linux=${{ needs.linux.result }}"
-          [ "${{ needs.windows.result }}" = success ] && [ "${{ needs.macos.result }}" = success ] && [ "${{ needs.linux.result }}" = success ]
-
       - name: Download installers
         uses: actions/download-artifact@v4
         with:
           path: installers
-          merge-multiple: true
 
-      - name: Merge the macOS update files
+      - name: Check the required builds are there
         run: |
-          node scripts/mergeMacUpdate.js installers
-          ls -la installers
+          ls installers
+          missing=0
+          for name in FreeShow-windows-x64 FreeShow-macos-arm64 FreeShow-linux-x64; do
+            if [ ! -d "installers/$name" ]; then echo "::error::required build is missing: $name"; missing=1; fi
+          done
+          for name in FreeShow-macos-x64 FreeShow-linux-arm64; do
+            [ -d "installers/$name" ] || echo "::warning::optional build is not in this release: $name"
+          done
+          [ "$missing" = 0 ]
+
+      - name: Collect the files and merge the macOS update files
+        run: |
+          mkdir release
+          cp installers/*/* release/
+          node scripts/mergeMacUpdate.js release
+          ls -la release
 
       - name: Create or update release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --clobber
+            gh release upload "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --clobber
           else
             # versions with a "-" (beta, fork) are published as pre-releases
             flags=""
             case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-            gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --title "${GITHUB_REF_NAME#v}" --generate-notes $flags
+            gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --title "${GITHUB_REF_NAME#v}" --generate-notes $flags
           fi
