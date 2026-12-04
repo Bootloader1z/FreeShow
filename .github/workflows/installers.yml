@@ -1,6 +1,6 @@
 name: Installers (unsigned)
 
-# Builds the installers for Windows 10/11 (x64) and macOS (Apple Silicon + Intel). Nothing is signed, so no secrets are needed.
+# Builds the installers for Windows 10/11 (x64), macOS (Apple Silicon + Intel) and Linux (x64 + arm64). Nothing is signed, so no secrets are needed.
 # Without a tag the files are only in the run's "Artifacts" section. A "v*" tag publishes them as a GitHub release.
 on:
   workflow_dispatch:
@@ -80,11 +80,65 @@ jobs:
             dist/latest-mac.yml
           if-no-files-found: error
 
+  linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v5
+
+      - name: Install Node.js and NPM
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev uuid-dev libltc-dev libusb-1.0-0-dev libudev-dev libegl1-mesa-dev libgles2-mesa-dev rpm --fix-missing
+
+      # electron-builder only ships fpm for x64: arm64 needs its own (https://github.com/ChurchApps/FreeShow/issues/562)
+      - name: Install FPM (arm64)
+        if: matrix.arch == 'arm64'
+        run: |
+          sudo apt-get install -y ruby ruby-dev build-essential
+          sudo gem install --no-document fpm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installers
+        env:
+          USE_SYSTEM_FPM: ${{ matrix.arch == 'arm64' && 'true' || '' }}
+        run: npm run release:local -- --linux --${{ matrix.arch }}
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeShow-linux-${{ matrix.arch }}
+          path: |
+            dist/*.AppImage
+            dist/*.deb
+            dist/*.rpm
+            dist/latest-linux*.yml
+          if-no-files-found: error
+
   release:
     name: Publish GitHub release
-    # only for version tags, and only when both installers were built
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [windows, macos]
+    # Only for version tags. Windows and Linux must build; macOS runners are sometimes unavailable, so a missing macOS build does not
+    # block the release. Re-running the failed macOS job runs this job again and adds the macOS files to the same release.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/v') && needs.windows.result == 'success' && needs.linux.result == 'success' }}
+    needs: [windows, macos, linux]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -96,11 +150,16 @@ jobs:
           path: installers
           merge-multiple: true
 
-      - name: Create release
+      - name: Create or update release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # versions with a "-" (beta, fork) are published as pre-releases
-          flags=""
-          case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
-          gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --title "${GITHUB_REF_NAME#v}" --generate-notes $flags
+          ls -la installers
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            # versions with a "-" (beta, fork) are published as pre-releases
+            flags=""
+            case "$GITHUB_REF_NAME" in *-*) flags="--prerelease" ;; esac
+            gh release create "$GITHUB_REF_NAME" installers/* --repo "$GITHUB_REPOSITORY" --title "${GITHUB_REF_NAME#v}" --generate-notes $flags
+          fi
