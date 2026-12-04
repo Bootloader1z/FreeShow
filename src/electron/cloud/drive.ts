@@ -1,5 +1,4 @@
 import { auth, drive, type drive_v3 } from "@googleapis/drive"
-import type { GaxiosResponse } from "gaxios"
 import path from "path"
 import { isProd } from ".."
 import { Main } from "../../types/IPC/Main"
@@ -10,6 +9,9 @@ import { sendMain } from "../IPC/main"
 import { deleteFile, doesPathExist, getDataFolderPath, getFileStats, loadShows, readFileAsync, writeFile } from "../utils/files"
 import { trimShow } from "../utils/shows"
 import type { BibleCategories } from "./../../types/Tabs"
+
+// only the parts of the Google API response that are used here (the response class differs between library versions)
+type GaxiosResponse<T> = { data: T; status: number }
 
 let driveClient: drive_v3.Drive | null = null
 const DEBUG = !isProd

@@ -125,7 +125,7 @@
     },
     "dependencies": {
         "@discordjs/opus": "^0.10.0",
-        "@googleapis/drive": "^8.16.0",
+        "@googleapis/drive": "^27.1.0",
         "@julusian/jpeg-turbo": "^2.3.0",
         "@sentry/electron": "^7.3.0",
         "better-sqlite3": "^13.0.3",
@@ -142,7 +142,7 @@
         "macadam": "github:vassbo/macadam#1f0b7b4",
         "mdb-reader": "^1.2.1",
         "mp4box": "^0.6.5",
-        "music-metadata": "^7.14.0",
+        "music-metadata": "^13.0.5",
         "node-hid": "^3.4.0",
         "node-machine-id": "^1.1.12",
         "openmediatransport": "github:meros-co/openmediatransport-node#1eb7bb50b0c135fbb7ddbbbd858d774f630d9df4",
