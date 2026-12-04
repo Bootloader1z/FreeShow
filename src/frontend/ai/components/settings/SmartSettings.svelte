@@ -4,6 +4,7 @@
     import { activePopup, ai, popupData, sttTempDisabled } from "../../../stores"
     import { translateText } from "../../../utils/language"
     import AutoScriptureOptions from "./AutoScriptureOptions.svelte"
+    import LyricsOptions from "./LyricsOptions.svelte"
     import STTOptions from "./STTOptions.svelte"
 
     $: isEnabled = $ai.enabled
@@ -30,6 +31,8 @@
     <STTOptions />
 
     <AutoScriptureOptions />
+
+    <LyricsOptions />
 
     <!-- TODO: auto lyrics & more -->
 {:else}

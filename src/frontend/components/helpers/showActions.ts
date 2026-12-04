@@ -1603,7 +1603,7 @@ function getMetadata(audioPath: string) {
 
 function getArtist(metadata: ICommonTagsResult) {
     if (!metadata) return ""
-    const list = (metadata.artists?.length ? metadata.artists : [metadata.artist || metadata.albumartist || metadata.originalartist]).filter((a): a is string => Boolean(a))
+    const list = (metadata.artists?.length ? metadata.artists : [metadata.artist || metadata.albumArtist || metadata.originalArtist]).filter((a): a is string => Boolean(a))
     return [...new Set(list.map((a) => a.trim()).filter(Boolean))].join(", ")
 }
 

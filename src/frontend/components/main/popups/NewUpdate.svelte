@@ -1,6 +1,7 @@
 <script lang="ts">
     import { Main } from "../../../../types/IPC/Main"
     import { sendMain } from "../../../IPC/main"
+    import { RELEASES_URL } from "../../../utils/appRepo"
     import { activePopup, popupData, special } from "../../../stores"
     import T from "../../helpers/T.svelte"
     import HRule from "../../input/HRule.svelte"
@@ -10,11 +11,9 @@
     registerPopupSubmit(download)
 
     let changelog = ($popupData.changelog || "").replaceAll("\r\n", "<br>").replaceAll("-", "•")
-    let latestVersion = $popupData.latestVersion
 
     function download() {
-        const isBeta = latestVersion.includes("-beta")
-        sendMain(Main.URL, isBeta ? "https://github.com/ChurchApps/FreeShow/releases" : "https://freeshow.app/?download")
+        sendMain(Main.URL, RELEASES_URL)
 
         activePopup.set(null)
         popupData.set({})

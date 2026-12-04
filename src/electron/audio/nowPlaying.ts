@@ -40,7 +40,8 @@ export async function setPlayingState(data: NowPlayingData) {
     // create album art cover BEFORE converting dynamic values
     const filePathCover = getNowPlayingMediaPath()
     const cover = metadata?.picture?.[0]
-    const buffer = cover?.data
+    // music-metadata returns a Uint8Array, electron needs a Buffer
+    const buffer = cover?.data ? Buffer.from(cover.data) : undefined
     let coverBuffer: Buffer | undefined
     if (!buffer) {
         if (doesPathExist(filePathCover)) {
@@ -120,7 +121,7 @@ async function convertDynamicValues(data: NowPlayingData, metadata: ICommonTagsR
 // same as frontend function
 function getArtist(metadata: ICommonTagsResult) {
     if (!metadata) return ""
-    const list = (metadata.artists?.length ? metadata.artists : [metadata.artist || metadata.albumartist || metadata.originalartist]).filter((a): a is string => Boolean(a))
+    const list = (metadata.artists?.length ? metadata.artists : [metadata.artist || metadata.albumArtist || metadata.originalArtist]).filter((a): a is string => Boolean(a))
     return [...new Set(list.map((a) => a.trim()).filter(Boolean))].join(", ")
 }
 

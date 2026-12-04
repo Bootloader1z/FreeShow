@@ -1,9 +1,10 @@
-import type { EngineStatus } from "../../../types/ai/Ai"
+import type { AIProviderId, EngineStatus } from "../../../types/ai/Ai"
+import { getCustomBaseUrl } from "../llm/customEndpoint"
 import { getLLMProvider } from "../llm/llmProviders"
 import { getAiKey } from "./aiKeys"
 import { LocalModelManager } from "./LocalModelManager"
 
-async function checkConnectionStatus(providerId: "ollama" | "anthropic" | "openai" | "google", key: string, modelId: string): Promise<EngineStatus> {
+async function checkConnectionStatus(providerId: AIProviderId, key: string, modelId: string): Promise<EngineStatus> {
     const result = await getLLMProvider(providerId).testConnection(key, modelId)
     return "error" in result ? { ready: false, error: result.error } : { ready: result.ok }
 }
@@ -16,6 +17,11 @@ export async function aiGetModelStatus(data?: { engineId?: string; modelId?: str
 
     if (!id || id === "ollama") {
         status.ollama = await checkConnectionStatus("ollama", "", modelId)
+    }
+
+    if (!id || id === "custom") {
+        // no key needed, only the endpoint address
+        status.custom = getCustomBaseUrl() ? await checkConnectionStatus("custom", getAiKey("custom"), modelId) : { ready: false }
     }
 
     const remoteProviders = ["anthropic", "openai", "google"] as const

@@ -1,10 +1,10 @@
 {
     "name": "freeshow",
-    "version": "1.6.8-beta.8",
+    "version": "1.6.8-beta.8.fork.1",
     "private": true,
     "main": "build/electron/index.js",
     "description": "Show song lyrics and more for free!",
-    "repository": "git@github.com:ChurchApps/FreeShow.git",
+    "repository": "https://github.com/Bootloader1z/FreeShow.git",
     "author": "ChurchApps <support@livecs.org>",
     "license": "GPL-3.0",
     "engines": {
@@ -37,6 +37,7 @@
         "build:servers:dev": "cross-env NODE_ENV=development node scripts/vite/createServerFiles.js",
         "build:electron:prod": "cross-env NODE_ENV=production tsc --p config/typescript/tsconfig.electron.prod.json",
         "---RELEASE---": "",
+        "version:fork": "node scripts/forkVersion.js",
         "prerelease": "npm run build",
         "release": "electron-builder --config config/building/electron-builder.yaml --publish always",
         "postrelease": "node scripts/cleanBuilds.js",
@@ -125,7 +126,7 @@
     },
     "dependencies": {
         "@discordjs/opus": "^0.10.0",
-        "@googleapis/drive": "^8.16.0",
+        "@googleapis/drive": "^27.1.0",
         "@julusian/jpeg-turbo": "^2.3.0",
         "@sentry/electron": "^7.3.0",
         "better-sqlite3": "^13.0.3",
@@ -142,7 +143,7 @@
         "macadam": "github:vassbo/macadam#1f0b7b4",
         "mdb-reader": "^1.2.1",
         "mp4box": "^0.6.5",
-        "music-metadata": "^7.14.0",
+        "music-metadata": "^13.0.5",
         "node-hid": "^3.4.0",
         "node-machine-id": "^1.1.12",
         "openmediatransport": "github:meros-co/openmediatransport-node#1eb7bb50b0c135fbb7ddbbbd858d774f630d9df4",

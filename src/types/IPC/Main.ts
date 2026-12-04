@@ -134,6 +134,7 @@ export enum Main {
     CLOSE_HID = "CLOSE_HID",
     GET_LYRICS = "GET_LYRICS",
     SEARCH_LYRICS = "SEARCH_LYRICS",
+    GENIUS_CREDENTIALS = "GENIUS_CREDENTIALS",
     RECORDER = "RECORDER",
     RESTORE = "RESTORE",
     SYSTEM_OPEN = "SYSTEM_OPEN",
@@ -202,6 +203,7 @@ export enum Main {
     AI_GET_STATUS = "AI_GET_STATUS",
     AI_SETUP = "AI_SETUP",
     AI_SET_KEY = "AI_SET_KEY",
+    AI_CONNECT_CUSTOM = "AI_CONNECT_CUSTOM",
     AI_LLM_COMPLETE = "AI_LLM_COMPLETE"
 }
 
@@ -260,7 +262,10 @@ export interface MainSendPayloads {
     [Main.RECEIVE_HID]: { path: string }
     [Main.CLOSE_HID]: { path: string }
     [Main.GET_LYRICS]: { song: LyricSearchResult }
-    [Main.SEARCH_LYRICS]: { artist: string; title: string }
+    // alternative: a corrected query from the LLM, searched together with the typed one
+    [Main.SEARCH_LYRICS]: { artist: string; title: string; alternative?: { artist: string; title: string } }
+    // no credentials = only read the saved state, empty strings = remove them
+    [Main.GENIUS_CREDENTIALS]: { clientId: string; clientSecret: string } | undefined
     [Main.RESTORE]?: { path: string }
     [Main.RECORDER]: { blob: ArrayBuffer; name: string; path?: string }
     [Main.SYSTEM_OPEN]: string
@@ -323,6 +328,8 @@ export interface MainSendPayloads {
     [Main.AI_GET_STATUS]: { engineId?: string; modelId?: string; customPath?: string } | undefined
     [Main.AI_SETUP]: AiSetupOptions
     [Main.AI_SET_KEY]: { providerId: AIProviderId; key: string }
+    // an empty key keeps the saved one
+    [Main.AI_CONNECT_CUSTOM]: { url: string; key: string }
     [Main.AI_LLM_COMPLETE]: { providerId: AIProviderId; model: string; options: { systemPrompt?: string; prompt: string; jsonSchema?: any; temperature?: number; maxTokens?: number } }
 }
 
@@ -389,6 +396,7 @@ export interface MainReturnPayloads {
     [Main.GET_HID_DEVICES]: Promise<any[]>
     [Main.GET_LYRICS]: Promise<{ lyrics: string; source: string; title: string; artist: string }>
     [Main.SEARCH_LYRICS]: Promise<LyricSearchResult[]>
+    [Main.GENIUS_CREDENTIALS]: Promise<{ saved: boolean; valid?: boolean }>
     [Main.GET_SIMILAR]: { path: string; name: string }[]
     [Main.RESTORE_CLOUD_BACKUP]: Promise<{ success: boolean; error?: string }>
     [Main.MEDIA_FOLDER_COPY]: Promise<boolean>
@@ -440,6 +448,7 @@ export interface MainReturnPayloads {
     [Main.AI_GET_STATUS]: Promise<{ [key: string]: EngineStatus }>
     [Main.AI_SETUP]: Promise<boolean>
     [Main.AI_SET_KEY]: Promise<boolean>
+    [Main.AI_CONNECT_CUSTOM]: Promise<{ ok: true } | { ok: false; error: string }>
     [Main.AI_LLM_COMPLETE]: Promise<{ text: string; error?: string; code?: string; retryAfter?: number }>
 }
 

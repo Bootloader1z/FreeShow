@@ -4,6 +4,7 @@
     import { Main } from "../../../../types/IPC/Main"
     import { requestMain, sendMain } from "../../../IPC/main"
     import { activePage, activePopup, activeShow, activeTriggerFunction, cloudSyncData, connections, contentProviderData, disabledServers, maxConnections, notFound, obsData, outputs, popupData, ports, projectTemplates, providerConnections, saved, serverData, special } from "../../../stores"
+    import { newToast } from "../../../utils/common"
     import { translateText } from "../../../utils/language"
     import { startRemoteController, stopRemoteController } from "../../../utils/remoteController"
     import { contentProviderSync } from "../../../utils/startup"
@@ -23,8 +24,36 @@
 
     let ip = "localhost"
 
+    // GENIUS (lyrics web search): the credentials stay in the main process, this only shows if they are saved
+    let geniusSaved = false
+    let geniusId = ""
+    let geniusSecret = ""
+    let geniusChecking = false
+
+    async function saveGenius() {
+        geniusChecking = true
+        const result = await requestMain(Main.GENIUS_CREDENTIALS, { clientId: geniusId, clientSecret: geniusSecret })
+        geniusChecking = false
+
+        geniusSaved = !!result?.saved
+        if (result?.saved || (!geniusId && !geniusSecret)) {
+            geniusId = ""
+            geniusSecret = ""
+            newToast(geniusSaved ? "Genius connected" : "Genius disconnected")
+        } else {
+            newToast("Genius did not accept these credentials")
+        }
+    }
+
+    function removeGenius() {
+        geniusId = ""
+        geniusSecret = ""
+        saveGenius()
+    }
+
     onMount(async () => {
         ip = ((await requestMain(Main.IP)) || ["localhost"])[0]
+        geniusSaved = !!(await requestMain(Main.GENIUS_CREDENTIALS, undefined))?.saved
     })
 
     // WIP reset in popups
@@ -425,4 +454,17 @@
 
 {#if $obsData.enabled && obsWasDisabled}
     <Tip value="edit.position: guide_title.drawer > tabs.functions > OBS Studio" top={15} />
+{/if}
+
+<!-- Genius (lyrics web search) -->
+<Title label="Genius (lyrics search)" icon="search" />
+
+<Tip value="Add your Genius API client ID and secret (genius.com/api-clients) to find songs through Genius in the web search. Genius does not provide lyrics, so the lyrics are fetched from other sources." bottom={10} />
+
+{#if geniusSaved}
+    <MaterialButton variant="outlined" on:click={removeGenius} disabled={geniusChecking} style="width: 100%;">Remove saved Genius credentials</MaterialButton>
+{:else}
+    <MaterialTextInput label="Client ID" value={geniusId} on:change={(e) => (geniusId = e.detail)} pasteBtn />
+    <MaterialTextInput label="Client secret" value={geniusSecret} disabled={!geniusId} type="password" on:change={(e) => (geniusSecret = e.detail)} pasteBtn />
+    <MaterialButton variant="outlined" on:click={saveGenius} disabled={!geniusId || !geniusSecret || geniusChecking} style="width: 100%;margin-top: 10px;">Connect to Genius</MaterialButton>
 {/if}

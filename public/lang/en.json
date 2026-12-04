@@ -1847,6 +1847,8 @@
         "confidence_ask": "Always ask",
         "confidence_highest": "If confident",
         "confidence_high": "If high confidence",
-        "confidence_medium": "If medium confidence"
+        "confidence_medium": "If medium confidence",
+        "christian_only": "Only show Christian songs in web search (needs an LLM)",
+        "smart_lyric_search": "Smart web search: fix misspelled titles and find a song from a typed lyric line (needs an LLM)"
     }
 }

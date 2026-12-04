@@ -58,9 +58,15 @@ export class LLMManager {
 
     private retryTimeout: ReturnType<typeof setTimeout> | null = null
     private isRequesting = false
+    // why the last request returned nothing, so the UI can tell the user
+    lastError = ""
     async request<T>(options: LLMRequestOptions): Promise<T | null> {
-        if (this.isRequesting) return null
+        if (this.isRequesting) {
+            this.lastError = "another AI request is still running"
+            return null
+        }
         this.isRequesting = true
+        this.lastError = ""
 
         if (this.retryTimeout) {
             clearTimeout(this.retryTimeout)
@@ -73,12 +79,14 @@ export class LLMManager {
 
             if (response?.error || !response?.text) {
                 if (response?.error) console.error("LLM error:", response.error)
+                this.lastError = response?.error || "empty answer"
                 return null
             }
 
             return JSON.parse(response.text) as T
         } catch (error: any) {
             console.error("LLM request failed:", error?.message || error)
+            this.lastError = error?.message || "request failed"
             return null
         } finally {
             this.isRequesting = false
@@ -165,15 +173,7 @@ export class LLMManager {
             }
             return { role, content }
         })
-        const systemPrompt =
-            options.systemPrompt ||
-            (sessionKey.startsWith("overlay")
-                ? getSlideChatSystemPrompt("overlay", getEditItems())
-                : sessionKey.startsWith("template")
-                  ? getSlideChatSystemPrompt("template", getEditItems())
-                  : sessionKey.includes("slide")
-                    ? getSlideChatSystemPrompt("slide", getEditItems())
-                    : CHAT_SYSTEM_PROMPT)
+        const systemPrompt = options.systemPrompt || (sessionKey.startsWith("overlay") ? getSlideChatSystemPrompt("overlay", getEditItems()) : sessionKey.startsWith("template") ? getSlideChatSystemPrompt("template", getEditItems()) : sessionKey.includes("slide") ? getSlideChatSystemPrompt("slide", getEditItems()) : CHAT_SYSTEM_PROMPT)
 
         const isSlideTarget = sessionKey.startsWith("overlay") || sessionKey.startsWith("template") || sessionKey.includes("slide")
         const defaultSchema = isSlideTarget ? SLIDE_CHAT_RESPONSE_SCHEMA : CHAT_RESPONSE_SCHEMA

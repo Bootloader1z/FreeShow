@@ -5,3 +5,6 @@ win:
 
 mac:
     identity: null
+
+# no Apple credentials locally: skip notarization (the signed release workflow keeps it)
+afterSign: null
