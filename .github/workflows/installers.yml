@@ -1,0 +1,70 @@
+name: Installers (unsigned)
+
+# Manual build of installers for testing: Windows 10/11 (x64) and macOS (Apple Silicon + Intel). Nothing is published or signed,
+# so no secrets are needed. Download the files from the run's "Artifacts" section.
+on:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows 10/11 x64
+    runs-on: windows-2022
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v5
+
+      - name: Install Node.js and NPM
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installer
+        run: npm run release:local -- --win --x64
+
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeShow-windows-x64
+          path: |
+            dist/*.exe
+            dist/latest.yml
+          if-no-files-found: error
+
+  macos:
+    name: macOS arm64 + x64
+    runs-on: macos-latest
+
+    steps:
+      - name: Check out Git repository
+        uses: actions/checkout@v5
+
+      - name: Install Node.js and NPM
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      # Change Python version: https://github.com/nodejs/node-gyp/issues/2869
+      - name: Install Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build installers
+        run: npm run release:local -- --mac
+
+      - name: Upload installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: FreeShow-macos
+          path: |
+            dist/*.dmg
+            dist/*.zip
+            dist/latest-mac.yml
+          if-no-files-found: error

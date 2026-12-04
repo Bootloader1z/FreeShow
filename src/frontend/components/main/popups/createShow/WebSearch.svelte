@@ -3,7 +3,10 @@
     import { Main } from "../../../../../types/IPC/Main"
     import type { LyricSearchResult } from "../../../../../types/Main"
     import { destroyMain, receiveMain, sendMain } from "../../../../IPC/main"
-    import { special } from "../../../../stores"
+    import { getLLMManager } from "../../../../ai/llm/llmManager"
+    import { filterChristianSongs } from "../../../../ai/llm/christianSongs"
+    import { identifySong } from "../../../../ai/llm/songQuery"
+    import { ai, special } from "../../../../stores"
     import { newToast } from "../../../../utils/common"
     import { translateText } from "../../../../utils/language"
     import Icon from "../../../helpers/Icon.svelte"
@@ -14,12 +17,34 @@
 
     export let query: string
 
-    let songs: LyricSearchResult[] | null = null
+    // all results from the search, and the Christian ones when the AI filter could be used
+    let allSongs: LyricSearchResult[] | null = null
+    let christianSongs: LyricSearchResult[] | null = null
+
+    // optional, turned on in the Smart settings (needs the AI feature and an LLM provider)
+    $: christianOnly = !!$ai.enabled && !!$ai.lyrics?.christianOnly && !!$ai.llm?.provider && $ai.llm.provider !== "none"
+    $: songs = christianOnly && christianSongs ? christianSongs : allSongs
+
+    // optional, turned on in the Smart settings
+    $: smartSearch = !!$ai.enabled && !!$ai.lyrics?.smartSearch && !!$ai.llm?.provider && $ai.llm.provider !== "none"
+
+    // the AI gets a short time to work out which song was meant, a slow or failing model never blocks the search
+    const AI_QUERY_TIMEOUT = 5000
+    async function improveQuery(typed: string) {
+        try {
+            const manager = getLLMManager()
+            if (!manager) return null
+            const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), AI_QUERY_TIMEOUT))
+            return await Promise.race([identifySong(typed, (options) => manager.request(options)), timeout])
+        } catch {
+            return null
+        }
+    }
 
     let loading = false
     // let loadTimeout: NodeJS.Timeout | null = null
     onMount(searchLyrics)
-    function searchLyrics() {
+    async function searchLyrics() {
         let artist = ""
         let title = query
         if (!title) {
@@ -27,9 +52,9 @@
             return
         }
 
-        sendMain(Main.SEARCH_LYRICS, { artist, title })
         loading = true
-
+        const alternative = smartSearch ? await improveQuery(title) : null
+        sendMain(Main.SEARCH_LYRICS, { artist, title, ...(alternative ? { alternative } : {}) })
         // loadTimeout = setTimeout(() => {
         //     newToast("timed out")
         //     setValue("")
@@ -44,7 +69,7 @@
     // encode using btoa()
     const blockedWords = ["ZnVjaw==", "Yml0Y2g=", "bmlnZ2E="]
     const blockedArtists = ["R2hvc3Q=", "R2VuZXNpcw==", "QUMvREM=", "RGlzdHVyYmVk", "Qm9iIFJpdmVycw==", "Q2FyeSBBbm4gSGVhcnN0"]
-    let listenerIdSearch = receiveMain(Main.SEARCH_LYRICS, (data) => {
+    let listenerIdSearch = receiveMain(Main.SEARCH_LYRICS, async (data) => {
         data = filterBadArtists(data)
 
         if (!data.length) {
@@ -52,8 +77,15 @@
             setValue("")
         }
 
+        christianSongs = null
+        if (data.length && christianOnly) {
+            const manager = getLLMManager()
+            christianSongs = manager ? await filterChristianSongs(data, (options) => manager.request(options)) : null
+            if (!christianSongs) newToast(`The AI could not filter the songs (${manager?.lastError || "no AI is set up"}). Showing all results.`)
+        }
+
         loading = false
-        songs = data
+        allSongs = data
     })
     let listenerIdLyrics = receiveMain(Main.GET_LYRICS, (data) => {
         loading = false
@@ -141,7 +173,7 @@
                 </tr>
             </thead>
             <tbody>
-                {#if songs}
+                {#if songs?.length}
                     {#each songs as song}
                         {@const blocked = tempBlocked.includes(song.artist)}
                         <tr
@@ -153,7 +185,7 @@
                             <td class="title">{song.title}</td>
                             <td class="flex-table" style={blocked ? "text-decoration: line-through;" : ""}>
                                 {song.artist}
-                                {#if song.artist && song.source !== "Hymnary"}
+                                {#if song.artist && song.source !== "Hymnary" && song.source !== "Hymnal.net"}
                                     <Button title={translateText(blocked ? "actions.undo" : "create_show.block")} style="padding: 2px;" on:click={() => blockArtist(song.artist)}>
                                         <Icon style="opacity: 0.4;" id={blocked ? "undo" : "block"} white />
                                     </Button>

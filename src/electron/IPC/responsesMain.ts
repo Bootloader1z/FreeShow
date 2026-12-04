@@ -10,7 +10,7 @@ import { Main } from "../../types/IPC/Main"
 import { ToMain } from "../../types/IPC/ToMain"
 import type { ErrorLog, LyricSearchResult, OS } from "../../types/Main"
 import { completeLLM, fetchProviderModels } from "../ai/llm/llmProviders"
-import { setAiKey } from "../ai/setup/aiKeys"
+import { connectCustomEndpoint, setAiKey } from "../ai/setup/aiKeys"
 import { aiHandleLocalSetup, LocalModelManager } from "../ai/setup/LocalModelManager"
 import { aiGetModelStatus } from "../ai/setup/status"
 import { SpeechToText } from "../ai/stt/SpeechToTextManager"
@@ -42,6 +42,8 @@ import { listGraphicsDevices } from "../utils/gpu"
 import { getMachineId } from "../utils/helpers"
 import { getHidDevices, hidAwaitInput, hidClose } from "../utils/hid"
 import { LyricSearch } from "../utils/LyricSearch"
+import { getGeniusCredentials, saveGeniusCredentials } from "../utils/lyrics/geniusCredentials"
+import { verifyGeniusCredentials } from "../utils/lyrics/providers/genius"
 import { closeMidiInPorts, getMidiInputs, getMidiOutputs, receiveMidi, sendMidi } from "../utils/midi"
 import { deleteShows, deleteShowsNotIndexed, getAllShows, getEmptyShows, refreshAllShows } from "../utils/shows"
 import { correctSpelling } from "../utils/spellcheck"
@@ -172,6 +174,7 @@ export const mainResponses: MainResponses = {
     // LYRICS
     [Main.GET_LYRICS]: (data) => getLyrics(data),
     [Main.SEARCH_LYRICS]: (data) => searchLyrics(data),
+    [Main.GENIUS_CREDENTIALS]: (data) => geniusCredentials(data),
     // FILES
     [Main.RESTORE]: (data) => restoreFiles(data),
     [Main.RECORDER]: (data) => saveRecording(data),
@@ -297,6 +300,7 @@ export const mainResponses: MainResponses = {
     [Main.AI_GET_STATUS]: (data) => aiGetModelStatus(data),
     [Main.AI_SETUP]: (data) => aiHandleLocalSetup(data),
     [Main.AI_SET_KEY]: (data) => setAiKey(data),
+    [Main.AI_CONNECT_CUSTOM]: (data) => connectCustomEndpoint(data),
     [Main.AI_LLM_COMPLETE]: (data) => completeLLM(data)
 }
 
@@ -412,9 +416,24 @@ export const openURL = (url: string) => {
     return
 }
 
-async function searchLyrics({ artist, title }: { artist: string; title: string }) {
-    const songs = await LyricSearch.search(artist, title)
-    return songs
+async function searchLyrics({ artist, title, alternative }: { artist: string; title: string; alternative?: { artist: string; title: string } }) {
+    return LyricSearch.searchAll(artist, title, alternative)
+}
+
+// the credentials stay in the main process: the frontend only gets whether they are saved and valid
+async function geniusCredentials(data?: { clientId: string; clientSecret: string }) {
+    if (!data) return { saved: !!getGeniusCredentials() }
+
+    const credentials = { clientId: data.clientId.trim(), clientSecret: data.clientSecret.trim() }
+    if (!credentials.clientId && !credentials.clientSecret) {
+        saveGeniusCredentials(null)
+        return { saved: false }
+    }
+
+    // only keep credentials that Genius accepts
+    const valid = !!credentials.clientId && !!credentials.clientSecret && (await verifyGeniusCredentials(credentials))
+    if (valid) saveGeniusCredentials(credentials)
+    return { saved: valid, valid }
 }
 
 async function getLyrics({ song }: { song: LyricSearchResult }) {
