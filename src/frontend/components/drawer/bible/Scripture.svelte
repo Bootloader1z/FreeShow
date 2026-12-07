@@ -818,12 +818,40 @@
     // auto search when char length is 5 or longer
     function searchValueChanged(e: any) {
         contentSearchValue = e.target?.value || ""
-        if (contentSearchValue.length < 5) {
+        // short references like "Ps 1" still count
+        if (contentSearchValue.length < 5 && !/\d/.test(contentSearchValue)) {
             contentSearchResults = null
             return
         }
 
         searchInBible()
+    }
+
+    // "John 3:16", "Gen 1" or "Ps 23:1-3" lists those verses; null means it is not a book + chapter reference
+    async function searchByReference(value: string): Promise<VerseReference[] | null> {
+        const bibleData = currentBibleData?.bibleData
+        if (!bibleData) return null
+
+        const parsed = bibleData.bookSearch(value.trim())
+        if (!parsed?.book || !parsed.chapter) return null
+
+        // bookSearch returns chapter and verse numbers as strings
+        const bookNumber = Number(parsed.book)
+        const chapterNumber = Number(parsed.chapter)
+        const wanted = (parsed.verses || []).map(Number)
+
+        const book = await bibleData.getBook(bookNumber)
+        const chapter = await book.getChapter(chapterNumber)
+        const list = (chapter?.data?.verses || []).filter((verse) => !wanted.length || wanted.includes(Number(verse.number)))
+        if (!list.length) return null
+
+        return list.map((verse) => ({
+            book: bookNumber,
+            chapter: chapterNumber,
+            verse,
+            reference: `${book.name} ${chapterNumber}:${verse.number}`,
+            id: `${bookNumber}.${chapterNumber}.${verse.number}`
+        }))
     }
 
     async function searchInBible() {
@@ -833,6 +861,14 @@
         }
 
         try {
+            const searched = contentSearchValue
+            const byReference = await searchByReference(searched)
+            if (searched !== contentSearchValue) return
+            if (byReference) {
+                contentSearchResults = byReference
+                return
+            }
+
             const result = await currentBibleData?.bibleData?.textSearch(contentSearchValue)
             if (!result) return
 
