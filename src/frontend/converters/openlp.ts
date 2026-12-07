@@ -8,6 +8,7 @@ import { translateText } from "../utils/language"
 import { ShowObj } from "./../classes/Show"
 import { activePopup, alertMessage, groups } from "./../stores"
 import { createCategory, setTempShows } from "./importHelpers"
+import { parseVerseName, parseVerseOrder } from "./openlpNames"
 import { xml2json } from "./xml"
 
 interface Song {
@@ -86,13 +87,12 @@ export function convertOpenLP(data: any) {
     }
 }
 
-// Verse, Chorus, Bridge, Pre-Chorus, Intro, Ending, Other
-const OLPgroups: any = { V: "verse", C: "chorus", P: "pre_chorus", B: "bridge", O: "tag", I: "intro", E: "outro" }
 function createSlides({ verseOrder, lyrics }: Song) {
     const slides: any = {}
     let layout: any[] = []
-    const sequence: string[] = verseOrder?.split(" ").filter((a) => a) || []
-    const sequences: any = {}
+    const sequence = parseVerseOrder(verseOrder)
+    // verse key ("v1") -> id of the slide that starts that verse
+    const sequences: { [key: string]: string } = {}
 
     // split into multiple sub slides (https://github.com/ChurchApps/FreeShow/issues/1743)
     const slidesList: ((typeof lyrics)[number] & { isChild: boolean })[] = []
@@ -105,14 +105,24 @@ function createSlides({ verseOrder, lyrics }: Song) {
         })
     })
 
+    // the slide that following child slides belong to
+    let currentParentId = ""
+
     slidesList.forEach((verse) => {
         if (!verse.lines) return
 
         const id: string = uid()
+        const { key, part, group } = parseVerseName(verse.name)
+
+        // "v1b", "v1c" are the next parts of "v1" and "verseOrder" only refers to "v1"
+        const existingParentId = key ? sequences[key] : ""
+        const isChild = verse.isChild || (!!part && !!existingParentId)
+
         if (!verse.isChild) {
-            if (verse.name) sequences[verse.name] = id
-            layout.push({ id })
+            currentParentId = existingParentId && part ? existingParentId : id
+            if (key && !existingParentId) sequences[key] = id
         }
+        if (isChild && !slides[currentParentId]) return
 
         const items = [
             {
@@ -126,28 +136,30 @@ function createSlides({ verseOrder, lyrics }: Song) {
         ]
 
         slides[id] = {
-            group: verse.isChild ? null : "",
+            group: isChild ? null : "",
             color: null,
             settings: {},
             notes: "",
             items
         }
 
-        if (verse.isChild) {
-            const parentId = sequences[verse.name]
-            if (!slides[parentId].children) slides[parentId].children = []
-            slides[parentId].children.push(id)
+        if (isChild) {
+            const parent = slides[currentParentId]
+            if (!parent.children) parent.children = []
+            parent.children.push(id)
             return
         }
 
-        const globalGroup = OLPgroups[verse.name.replace(/[0-9]/g, "").toUpperCase()]
-        if (get(groups)[globalGroup]) slides[id].globalGroup = globalGroup
+        layout.push({ id })
+
+        if (group && get(groups)[group]) slides[id].globalGroup = group
+        else if (verse.name) slides[id].group = verse.name
     })
 
     if (sequence.length) {
         const newLayout: any[] = []
-        sequence.forEach((group) => {
-            if (sequences[group]) newLayout.push({ id: sequences[group] })
+        sequence.forEach((key) => {
+            if (sequences[key]) newLayout.push({ id: sequences[key] })
         })
         if (newLayout.length) layout = newLayout
     }
@@ -239,7 +251,7 @@ function XMLtoObject(xml: string) {
         copyright: properties.copyright || "",
         ccli: properties.ccliNo || "",
         authors: getAuthors(),
-        verseOrder: formatVerseOrder(properties.verseOrder || ""),
+        verseOrder: properties.verseOrder || "",
         lyrics: getLyrics()
     }
 
@@ -260,20 +272,13 @@ function XMLtoObject(xml: string) {
         if (!Array.isArray(currentSongAuthors)) currentSongAuthors = [currentSongAuthors]
 
         let authors: any[] = []
-        authors = currentSongAuthors.filter(Boolean).map((author) => ({ name: author["#text"] || "", type: author["@type"] || "words" }))
+        // a plain <author>Name</author> is parsed as a string, one with a type attribute as an object
+        authors = currentSongAuthors
+            .filter(Boolean)
+            .map((author) => (typeof author === "string" ? { name: author, type: "words" } : { name: author["#text"] || "", type: author["@type"] || "words" }))
+            .filter((author) => author.name)
 
         return authors
-    }
-
-    function formatVerseOrder(verseOrder: string) {
-        const hasNumber = /\d+$/
-        verseOrder = verseOrder.split(" ").map(format).join(" ")
-        function format(id) {
-            if (!hasNumber.test(id)) id += "1"
-            return id
-        }
-
-        return verseOrder
     }
 
     function getLyrics() {

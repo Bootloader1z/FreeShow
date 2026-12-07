@@ -9,6 +9,7 @@ import { AudioPlayer } from "../../audio/audioPlayer"
 import { duplicateEffectInStack, removeEffectFromStack } from "../../audio/effects/audioEffectsHelpers"
 import { ShowObj } from "../../classes/Show"
 import { markItemsAsPlayed } from "../../converters/project"
+import { refreshCategoryFromWeb } from "../../converters/refreshFromWeb"
 import { sendMain } from "../../IPC/main"
 import { cameraManager } from "../../media/cameraManager"
 import { changeSlideGroups, mergeSlides, mergeTextboxes, splitItemInTwo, VIRTUAL_BREAK_CHAR } from "../../show/slides"
@@ -852,6 +853,10 @@ const clickActions = {
             popupData.set({ type: "show_category", ids })
             activePopup.set("metadata_display")
         }
+    },
+    refresh_from_web: (obj: ObjData) => {
+        const id = obj.sel?.data[0]
+        if (id) refreshCategoryFromWeb(id)
     },
     use_as_archive: (obj: ObjData) => {
         const categoryStores = {

@@ -85,6 +85,7 @@ export const contextMenuItems: { [key: string]: ContextMenuItem } = {
     category_template: { label: "popup.category_template", icon: "templates", iconColor: "#d497ff" },
     metadata_display: { label: "popup.metadata_display", icon: "info" },
     use_as_archive: { label: "context.use_as_archive", icon: "archive" },
+    refresh_from_web: { label: "context.refresh_from_web", icon: "search" },
     archive: { label: "actions.move_to_archive", icon: "archive" },
     toggle_clock: { label: "context.toggle_clock", icon: "clock" },
     // OUTPUTS
@@ -274,7 +275,7 @@ export const contextMenuLayouts: { [key: string]: string[] } = {
     category_media: ["newFolder"],
     category_audio: ["newFolder"],
     category_scripture: ["newScripture", "createCollection"],
-    category_shows_button: ["GROUP_rename_icon", "category_action", "category_template", "metadata_display", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
+    category_shows_button: ["GROUP_rename_icon", "category_action", "category_template", "metadata_display", "SEPARATOR", "refresh_from_web", "SEPARATOR", "delete", "SEPARATOR", "use_as_archive"],
     category_shows_button_readonly: [],
     category_overlays_button: ["GROUP_rename_icon", "delete", "SEPARATOR", "use_as_archive"],
     category_templates_button: ["GROUP_rename_icon", "delete", "SEPARATOR", "use_as_archive"],

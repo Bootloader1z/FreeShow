@@ -1028,6 +1028,7 @@
         "add_to_show": "Add to show",
         "lockForChanges": "Lock for editing",
         "use_as_archive": "Mark as archive",
+        "refresh_from_web": "Refresh songs from the web",
         "newCategory": "New category",
         "changeIcon": "Change icon",
         "changeGroup": "Change group",
