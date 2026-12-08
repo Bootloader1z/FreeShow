@@ -1,0 +1,4 @@
+# Reviewed false positives. Firebase web API keys; public by design (client config shipped in the app).
+# Format: commit:file:rule:line. Add nothing here without reading the match.
+bd9aad46d54676ac64c99683ddebc64403f3aa01:src/frontend/components/drawer/pages/firebaseUtils.ts:gcp-api-key:5
+bd9aad46d54676ac64c99683ddebc64403f3aa01:src/frontend/utils/remoteController.ts:gcp-api-key:8
